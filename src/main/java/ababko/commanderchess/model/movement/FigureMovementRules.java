@@ -64,8 +64,12 @@ public class FigureMovementRules {
 
                 if (isBlockedByEnemyCommander(figure, nx, ny, fieldData, currentPlayer)) break;
 
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
-                if (cellType == FieldCellType.Water && ny != 5) break; // Море нельзя
+                // Может пересекать реку, но не море
+                if (FieldData.isNodeOnWater(nx, ny)) {
+                    if (ny != 5 && ny != 6) {
+                        break;
+                    }
+                }
 
                 moves.add(new MoveOption(new NodePos(nx, ny), MoveType.MOVE));
             }
@@ -123,10 +127,11 @@ public class FigureMovementRules {
                 if (!isValidPos(nx, ny)) break;
 
                 FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
 
-                // Может стрелять по морю (1-2 клетки)
-                if (cellType == FieldCellType.Water && ny != 5) {
+                boolean nodeInSea = FieldData.isNodeOnWater(nx, ny) && (ny != 5 && ny != 6);
+
+                // Может стрелять по морю (не перемещаясь)
+                if (nodeInSea) {
                     if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                         if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
                             moves.add(new MoveOption(new NodePos(nx, ny), MoveType.RANGED_CAPTURE));
@@ -205,6 +210,8 @@ public class FigureMovementRules {
         int[][] dirs = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
         for (int[] dir : dirs) {
             boolean hasShot = false;
+            boolean crossedRiver = false;
+
             for (int dist = 1; dist <= 3; dist++) {
                 int nx = x + dir[0] * dist;
                 int ny = y + dir[1] * dist;
@@ -212,10 +219,11 @@ public class FigureMovementRules {
                 if (!isValidPos(nx, ny)) break;
 
                 FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
+
+                boolean nodeInSea = FieldData.isNodeOnWater(nx, ny) && (ny != 5 && ny != 6);
 
                 // Может стрелять по морю
-                if (cellType == FieldCellType.Water && ny != 5) {
+                if (nodeInSea) {
                     if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                         if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
                             moves.add(new MoveOption(new NodePos(nx, ny), MoveType.RANGED_CAPTURE));
@@ -243,8 +251,15 @@ public class FigureMovementRules {
                     break;
                 }
 
-                if (cellType == FieldCellType.Water && !isShallowWater(nx, ny) && !hasEngineerNearby(nx, ny, fieldData, currentPlayer)) {
-                    break;
+                boolean canStand = canGroundUnitStandOnNode(nx, ny, fieldData, currentPlayer);
+                if (!canStand) break;
+
+                // Проверка пересечения реки
+                if ((ny == 5 || ny == 6) && !crossedRiver) {
+                    if (!canCrossRiver(nx, ny, fieldData, currentPlayer)) {
+                        break;
+                    }
+                    crossedRiver = true;
                 }
 
                 moves.add(new MoveOption(new NodePos(nx, ny), MoveType.MOVE));
@@ -259,6 +274,8 @@ public class FigureMovementRules {
 
         int[][] dirs = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
         for (int[] dir : dirs) {
+            boolean crossedRiver = false;
+
             for (int dist = 1; dist <= 4; dist++) {
                 int nx = x + dir[0] * dist;
                 int ny = y + dir[1] * dist;
@@ -266,16 +283,30 @@ public class FigureMovementRules {
                 if (!isValidPos(nx, ny)) break;
 
                 FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
 
-                // Не может пересекать реку без мелководья
-                if (cellType == FieldCellType.Water && !isShallowWater(nx, ny)) {
-                    if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                boolean canStand = canGroundUnitStandOnNode(nx, ny, fieldData, currentPlayer);
+
+                if (!canStand) {
+                    if ((ny == 5 || ny == 6) && target != null &&
+                            !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                         if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
                             moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
                         }
                     }
                     break;
+                }
+
+                // Проверяем не пересекаем ли реку
+                if ((ny == 5 || ny == 6) && !crossedRiver) {
+                    if (!canCrossRiver(nx, ny, fieldData, currentPlayer)) {
+                        if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                            if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
+                                moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
+                            }
+                        }
+                        break;
+                    }
+                    crossedRiver = true;
                 }
 
                 if (target != null) {
@@ -297,6 +328,7 @@ public class FigureMovementRules {
         int x = figure.getPosX();
         int y = figure.getPosY();
 
+        // 1 клетка вокруг
         int[][] nearDirs = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
         for (int[] dir : nearDirs) {
             int nx = x + dir[0];
@@ -305,9 +337,22 @@ public class FigureMovementRules {
             if (!isValidPos(nx, ny)) continue;
 
             FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-            FieldCellType cellType = FieldData.getCellType(nx, ny);
 
-            if (cellType == FieldCellType.Water && !isShallowWater(nx, ny)) {
+            boolean canStand = canGroundUnitStandOnNode(nx, ny, fieldData, currentPlayer);
+
+            if (!canStand) {
+                // Не можем стоять, но можем атаковать через реку
+                if ((ny == 5 || ny == 6) && target != null &&
+                        !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                    if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
+                        moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
+                    }
+                }
+                continue;
+            }
+
+            if ((ny == 5 || ny == 6) && !canCrossRiver(nx, ny, fieldData, currentPlayer)) {
+                // Можем атаковать, но не переходить
                 if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                     if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
                         moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
@@ -325,9 +370,12 @@ public class FigureMovementRules {
             }
         }
 
+        // 2 клетки по горизонтали/вертикали
         int[][] farDirs = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
         for (int[] dir : farDirs) {
             boolean hasShot = false;
+            boolean crossedRiver = false;
+
             for (int dist = 1; dist <= 2; dist++) {
                 int nx = x + dir[0] * dist;
                 int ny = y + dir[1] * dist;
@@ -335,7 +383,6 @@ public class FigureMovementRules {
                 if (!isValidPos(nx, ny)) break;
 
                 FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
 
                 // Может стрелять через фигуры
                 if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId()) && !hasShot) {
@@ -345,13 +392,28 @@ public class FigureMovementRules {
                     }
                 }
 
-                if (cellType == FieldCellType.Water && !isShallowWater(nx, ny)) {
-                    if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                boolean canStand = canGroundUnitStandOnNode(nx, ny, fieldData, currentPlayer);
+
+                if (!canStand) {
+                    if ((ny == 5 || ny == 6) && target != null &&
+                            !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                         if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
                             moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
                         }
                     }
                     break;
+                }
+
+                if ((ny == 5 || ny == 6) && !crossedRiver) {
+                    if (!canCrossRiver(nx, ny, fieldData, currentPlayer)) {
+                        if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                            if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
+                                moves.add(new MoveOption(new NodePos(nx, ny), MoveType.CAPTURE_OVER_RIVER));
+                            }
+                        }
+                        break;
+                    }
+                    crossedRiver = true;
                 }
 
                 if (target != null) {
@@ -382,16 +444,15 @@ public class FigureMovementRules {
                 if (!isValidPos(nx, ny)) break;
 
                 FieldFigure target = fieldData.getFigureAtPos(new NodePos(nx, ny));
-                FieldCellType cellType = FieldData.getCellType(nx, ny);
 
-                // Не может находиться в воде
-                if (cellType == FieldCellType.Water) continue;
+                if (FieldData.isNodeOnWater(nx, ny)) {
+                    continue;
+                }
 
                 // Проверка зоны ПВО
                 if (isInAntiAirZone(nx, ny, fieldData, currentPlayer)) {
                     if (target != null && !target.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
                         if (canAttackTarget(figure.getFigure().getFigureType(), target, fieldData)) {
-                            // Может атаковать, но погибнет
                             moves.add(new MoveOption(new NodePos(nx, ny), MoveType.SUICIDE_CAPTURE));
                         }
                     }
@@ -560,38 +621,118 @@ public class FigureMovementRules {
 
     private static boolean isInAntiAirZone(int x, int y, FieldData fieldData, Player currentPlayer) {
         for (FieldFigure fig : fieldData.getFiguresData()) {
-            if (!fig.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
-                FigureType type = fig.getFigure().getFigureType();
+            if (fig.getFigure().getPlayer().getId().equals(currentPlayer.getId())) {
+                continue;
+            }
 
-                // ПВО - 4 ближайшие клетки по горизонтали/вертикали
-                if (type == FigureType.AntiAircraftGun) {
-                    int dx = Math.abs(fig.getPosX() - x);
-                    int dy = Math.abs(fig.getPosY() - y);
-                    if ((dx == 0 && dy <= 4) || (dy == 0 && dx <= 4)) {
-                        return true;
-                    }
+            FigureType type = fig.getFigure().getFigureType();
+
+            // ПВО - 4 ближайшие клетки по горизонтали/вертикали
+            if (type == FigureType.AntiAircraftGun) {
+                int dx = Math.abs(fig.getPosX() - x);
+                int dy = Math.abs(fig.getPosY() - y);
+                if ((dx == 0 && dy <= 4) || (dy == 0 && dx <= 4)) {
+                    return true;
                 }
+            }
 
-                // Ракеты - 2 клетки по горизонтали/вертикали + 1 вокруг
-                if (type == FigureType.Missile) {
-                    int dx = Math.abs(fig.getPosX() - x);
-                    int dy = Math.abs(fig.getPosY() - y);
-                    if ((dx <= 1 && dy <= 1) || (dx <= 2 && dy == 0) || (dx == 0 && dy <= 2)) {
-                        return true;
-                    }
+            // Ракеты - 2 клетки по горизонтали/вертикали + 1 вокруг
+            if (type == FigureType.Missile) {
+                int dx = Math.abs(fig.getPosX() - x);
+                int dy = Math.abs(fig.getPosY() - y);
+                if ((dx <= 1 && dy <= 1) || (dx <= 2 && dy == 0) || (dx == 0 && dy <= 2)) {
+                    return true;
                 }
+            }
 
-                // Корабли - ближайшие клетки по вертикали и диагонали
-                if (type == FigureType.Navy) {
-                    int dx = Math.abs(fig.getPosX() - x);
-                    int dy = Math.abs(fig.getPosY() - y);
-                    if (dx <= 1 && dy <= 1) {
-                        return true;
-                    }
+            // Корабли - ближайшие клетки по вертикали и диагонали
+            if (type == FigureType.Navy) {
+                int dx = Math.abs(fig.getPosX() - x);
+                int dy = Math.abs(fig.getPosY() - y);
+                if (dx <= 1 && dy <= 1) {
+                    return true;
                 }
             }
         }
         return false;
+    }
+
+    private static boolean isNodeOnShallowWater(int nodeX, int nodeY) {
+        if (nodeX > 0 && nodeY > 0) {
+            FieldCellType type = FieldData.getCellType(nodeX - 1, nodeY - 1);
+            if (type == FieldCellType.ShallowWaterLeft || type == FieldCellType.ShallowWaterRight) {
+                return true;
+            }
+        }
+
+        if (nodeX < FieldData.FIELD_NODES_X - 1 && nodeY > 0) {
+            FieldCellType type = FieldData.getCellType(nodeX, nodeY - 1);
+            if (type == FieldCellType.ShallowWaterLeft || type == FieldCellType.ShallowWaterRight) {
+                return true;
+            }
+        }
+
+        if (nodeX > 0 && nodeY < FieldData.FIELD_NODES_Y - 1) {
+            FieldCellType type = FieldData.getCellType(nodeX - 1, nodeY);
+            if (type == FieldCellType.ShallowWaterLeft || type == FieldCellType.ShallowWaterRight) {
+                return true;
+            }
+        }
+
+        if (nodeX < FieldData.FIELD_NODES_X - 1 && nodeY < FieldData.FIELD_NODES_Y - 1) {
+            FieldCellType type = FieldData.getCellType(nodeX, nodeY);
+            if (type == FieldCellType.ShallowWaterLeft || type == FieldCellType.ShallowWaterRight) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean canGroundUnitStandOnNode(int nx, int ny, FieldData fieldData, Player currentPlayer) {
+        if (ny != 5 && ny != 6) {
+            return !FieldData.isNodeOnWater(nx, ny) || ny == 5 || ny == 6;
+        }
+
+        if (isNodeOnShallowWater(nx, ny)) {
+            return true;
+        }
+
+        if (hasEngineerNearby(nx, ny, fieldData, currentPlayer)) {
+            return true;
+        }
+
+        boolean hasEarth = false;
+
+        if (nx > 0 && ny > 0) {
+            FieldCellType type = FieldData.getCellType(nx - 1, ny - 1);
+            if (type == FieldCellType.Earth) hasEarth = true;
+        }
+
+        if (nx < FieldData.FIELD_NODES_X - 1 && ny > 0) {
+            FieldCellType type = FieldData.getCellType(nx, ny - 1);
+            if (type == FieldCellType.Earth) hasEarth = true;
+        }
+
+        if (nx > 0 && ny < FieldData.FIELD_NODES_Y - 1) {
+            FieldCellType type = FieldData.getCellType(nx - 1, ny);
+            if (type == FieldCellType.Earth) hasEarth = true;
+        }
+
+        if (nx < FieldData.FIELD_NODES_X - 1 && ny < FieldData.FIELD_NODES_Y - 1) {
+            FieldCellType type = FieldData.getCellType(nx, ny);
+            if (type == FieldCellType.Earth) hasEarth = true;
+        }
+
+        return hasEarth;
+    }
+
+    private static boolean canCrossRiver(int nx, int ny, FieldData fieldData, Player currentPlayer) {
+        if (ny != 5 && ny != 6) {
+            return true;
+        }
+
+        return isNodeOnShallowWater(nx, ny) || hasEngineerNearby(nx, ny, fieldData, currentPlayer);
     }
 
     private static boolean canAttackTarget(FigureType attackerType, FieldFigure target, FieldData fieldData) {
