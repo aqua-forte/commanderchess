@@ -8,14 +8,14 @@ import java.util.ArrayList;
 
 public class InitialFieldBuilder {
     private class FigureArrangement {
-        public int posX;
-        public int posY;
-        public FigureType figureType;
+        public int _posX;
+        public int _posY;
+        public FigureType _figureType;
 
         public FigureArrangement(FigureType figureType, int posX, int posY) {
-            this.posX = posX;
-            this.posY = posY;
-            this.figureType = figureType;
+            _posX = posX;
+            _posY = posY;
+            _figureType = figureType;
         }
     }
     // Данные об изначальной расстановке фигур
@@ -60,9 +60,9 @@ public class InitialFieldBuilder {
         ArrayList<FieldFigure> figures = new ArrayList<>();
 
         for (FigureArrangement arrangement : _initialFigures) {
-            int x = arrangement.posX;
-            int y = invert ? FieldData.FIELD_NODES_Y - arrangement.posY - 1 : arrangement.posY;
-            figures.add(new FieldFigure(getInitialFigure(player, arrangement.figureType), x, y));
+            int x = arrangement._posX;
+            int y = invert ? FieldData.FIELD_NODES_Y - arrangement._posY - 1 : arrangement._posY;
+            figures.add(new FieldFigure(getInitialFigure(player, arrangement._figureType), x, y));
         }
 
         return figures;

@@ -7,40 +7,40 @@ import ababko.commanderchess.model.FieldFigure;
  */
 
 public class MoveResult {
-    private boolean success;
-    private FieldFigure capturedFigure;
-    private boolean movingFigureDestroyed;
-    private boolean headquartersDestroyed;
+    private boolean _success;
+    private FieldFigure _capturedFigure;
+    private boolean _movingFigureDestroyed;
+    private boolean _headquartersDestroyed;
 
     public boolean isSuccess() {
-        return success;
+        return _success;
     }
 
     public void setSuccess(boolean success) {
-        this.success = success;
+        _success = success;
     }
 
     public FieldFigure getCapturedFigure() {
-        return capturedFigure;
+        return _capturedFigure;
     }
 
     public void setCapturedFigure(FieldFigure capturedFigure) {
-        this.capturedFigure = capturedFigure;
+        _capturedFigure = capturedFigure;
     }
 
     public boolean isMovingFigureDestroyed() {
-        return movingFigureDestroyed;
+        return _movingFigureDestroyed;
     }
 
     public void setMovingFigureDestroyed(boolean destroyed) {
-        this.movingFigureDestroyed = destroyed;
+        _movingFigureDestroyed = destroyed;
     }
 
     public boolean isHeadquartersDestroyed() {
-        return headquartersDestroyed;
+        return _headquartersDestroyed;
     }
 
     public void setHeadquartersDestroyed(boolean destroyed) {
-        this.headquartersDestroyed = destroyed;
+        _headquartersDestroyed = destroyed;
     }
 }

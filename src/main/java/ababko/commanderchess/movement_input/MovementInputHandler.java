@@ -16,14 +16,14 @@ import java.util.function.Supplier;
  */
 
 public class MovementInputHandler {
-    private Supplier<PartyGame> gameSupplier;
+    private Supplier<PartyGame> _gameSupplier;
     private FieldFigure selectedFigure;
     private ArrayList<Consumer<FigureToMoveSelectedEventArgs>> figureToMoveSelectedEvent;
     private ArrayList<Runnable> selectionResetEvent;
     private ArrayList<Consumer<MoveCompletedEventArgs>> moveCompletedEvent;
 
     public MovementInputHandler(Supplier<PartyGame> gameSupplier) {
-        this.gameSupplier = gameSupplier;
+        _gameSupplier = gameSupplier;
         figureToMoveSelectedEvent = new ArrayList<>();
         selectionResetEvent = new ArrayList<>();
         moveCompletedEvent = new ArrayList<>();
@@ -172,6 +172,6 @@ public class MovementInputHandler {
     }
 
     private PartyGame getGame() {
-        return gameSupplier.get();
+        return _gameSupplier.get();
     }
 }

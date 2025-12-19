@@ -7,13 +7,13 @@ import ababko.commanderchess.model.movement.MoveResult;
  */
 
 public class MoveCompletedEventArgs {
-    private final MoveResult moveResult;
+    private final MoveResult _moveResult;
 
     public MoveCompletedEventArgs(MoveResult moveResult) {
-        this.moveResult = moveResult;
+        _moveResult = moveResult;
     }
 
     public MoveResult getMoveResult() {
-        return moveResult;
+        return _moveResult;
     }
 }

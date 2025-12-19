@@ -7,35 +7,35 @@ import ababko.commanderchess.model.NodePos;
  */
 
 public class UISelectionData {
-    private NodePos selectedPos;
-    private NodePos hoverPos;
-    private NodePos[] available;
+    private NodePos _selectedPos;
+    private NodePos _hoverPos;
+    private NodePos[] _available;
 
     public UISelectionData() {
 
     }
 
     public NodePos getSelectedPos() {
-        return selectedPos;
+        return _selectedPos;
     }
 
     public NodePos[] getAvailable() {
-        return available;
+        return _available;
     }
 
     public void setSelectedPos(NodePos selected) {
-        this.selectedPos = selected;
+        _selectedPos = selected;
     }
 
     public void setAvailable(NodePos[] available) {
-        this.available = available;
+        _available = available;
     }
 
     public NodePos getHoverPos() {
-        return hoverPos;
+        return _hoverPos;
     }
 
     public void setHoverPos(NodePos hoverPos) {
-        this.hoverPos = hoverPos;
+        _hoverPos = hoverPos;
     }
 }

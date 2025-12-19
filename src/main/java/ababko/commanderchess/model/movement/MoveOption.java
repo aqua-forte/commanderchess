@@ -7,19 +7,19 @@ import ababko.commanderchess.model.NodePos;
  */
 
 public class MoveOption {
-    private final NodePos targetPos;
-    private final MoveType moveType;
+    private final NodePos _targetPos;
+    private final MoveType _moveType;
 
     public MoveOption(NodePos targetPos, MoveType moveType) {
-        this.targetPos = targetPos;
-        this.moveType = moveType;
+        _targetPos = targetPos;
+        _moveType = moveType;
     }
 
     public NodePos getTargetPos() {
-        return targetPos;
+        return _targetPos;
     }
 
     public MoveType getMoveType() {
-        return moveType;
+        return _moveType;
     }
 }

@@ -9,19 +9,19 @@ import ababko.commanderchess.model.NodePos;
  */
 
 public class FigureToMoveSelectedEventArgs {
-    private FieldFigure fieldFigure;
-    private NodePos[] availableToMove;
+    private FieldFigure _fieldFigure;
+    private NodePos[] _availableToMove;
 
     public FigureToMoveSelectedEventArgs(FieldFigure fieldFigure, NodePos[] availableToMove) {
-        this.fieldFigure = fieldFigure;
-        this.availableToMove = availableToMove;
+        _fieldFigure = fieldFigure;
+        _availableToMove = availableToMove;
     }
 
     public FieldFigure getFieldFigure() {
-        return fieldFigure;
+        return _fieldFigure;
     }
 
     public NodePos[] getAvailableToMove() {
-        return availableToMove;
+        return _availableToMove;
     }
 }

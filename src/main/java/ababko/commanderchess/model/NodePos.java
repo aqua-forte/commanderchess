@@ -5,20 +5,20 @@ package ababko.commanderchess.model;
  */
 
 public class NodePos {
-    private final int x;
-    private final int y;
+    private final int _x;
+    private final int _y;
 
     public NodePos(int x, int y) {
-        this.x = x;
-        this.y = y;
+        _x = x;
+        _y = y;
     }
 
     public int getX() {
-        return x;
+        return _x;
     }
 
     public int getY() {
-        return y;
+        return _y;
     }
 
     @Override
