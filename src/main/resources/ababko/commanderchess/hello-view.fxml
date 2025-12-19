@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.TextFlow?>
+
+<VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="ababko.commanderchess.ChessController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+
+    <HBox spacing="10.0">
+        <Label text="Игрок 1:"/>
+        <TextField fx:id="player1Name" promptText="Имя игрока 1"/>
+        <ColorPicker fx:id="player1Color" />
+
+        <Label text="Игрок 2:"/>
+        <TextField fx:id="player2Name" promptText="Имя игрока 2"/>
+        <ColorPicker fx:id="player2Color" />
+
+        <Button fx:id="gameButton" text="Новая игра" onAction="#gameButtonPressed"/>
+    </HBox>
+
+    <TextFlow fx:id="textFlow" prefHeight="30.0"/>
+
+    <Canvas fx:id="canvas" height="600.0" width="600.0"/>
+
+    <Button fx:id="nextTurnButton" text="Завершить ход" onAction="#nextTurnButtonPressed"
+            visible="false" managed="false"/>
+</VBox>
